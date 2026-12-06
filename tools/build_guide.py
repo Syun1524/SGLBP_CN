@@ -98,6 +98,11 @@ def stale(name, force=False):
     if load_encoded().get(name.upper()) != digest(out):
         return True
     png, template = SCREENS[name]
+    sources = [os.path.join(SRC_DIR, png), os.path.join(SRC_DIR, template)]
+    if not all(os.path.isfile(p) for p in sources):
+        # The source art is not distributed with the repository, so a checkout
+        # without it keeps the encoded screen it already has.
+        return False
     newest = max(os.path.getmtime(os.path.join(SRC_DIR, png)),
                  os.path.getmtime(os.path.join(SRC_DIR, template)),
                  os.path.getmtime(__file__),
