@@ -1,0 +1,36 @@
+# Everything is normalised to LF in the repository; the working tree uses LF
+# too, so the byte-for-byte comparisons in tools/ (deployed copies, MD5 checks)
+# keep working on Windows without core.autocrlf rewriting anything.
+* text=auto eol=lf
+
+# Binary assets: never touch these, a stray CRLF would corrupt them.
+*.ass     binary
+*.SCX     binary
+*.mpk     binary
+*.cpk     binary
+*.bin     binary
+*.dds     binary
+*.DDS     binary
+*.png     binary
+*.PNG     binary
+*.ttf     binary
+*.otf     binary
+*.ttc     binary
+*.ogg     binary
+*.OGG     binary
+*.dll     binary
+*.lib     binary
+
+# The uninstall script is a .bat: it needs CRLF and the GBK code page.
+*.bat     text eol=crlf
+
+# Text.
+*.py      text eol=lf
+*.md      text eol=lf
+*.json    text eol=lf
+*.tsv     text eol=lf
+*.txt     text eol=lf
+*.patch   text eol=lf
+*.props   text eol=crlf
+*.sln     text eol=crlf
+*.vcxproj text eol=crlf

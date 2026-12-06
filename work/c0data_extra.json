@@ -1,0 +1,56 @@
+{
+    "GUIDE.DDS": {
+        "archive": "system",
+        "fileId": 10,
+        "id": 90,
+        "nameInArchive": "GUIDE.DDS"
+    },
+    "IBG001A.PNG": {
+        "archive": "bg",
+        "fileId": 333,
+        "id": 82,
+        "nameInArchive": "IBG001A.PNG"
+    },
+    "IBG001C.PNG": {
+        "archive": "bg",
+        "fileId": 335,
+        "id": 83,
+        "nameInArchive": "IBG001C.PNG"
+    },
+    "IBG016A.PNG": {
+        "archive": "bg",
+        "fileId": 352,
+        "id": 84,
+        "nameInArchive": "IBG016A.PNG"
+    },
+    "IBG016D.PNG": {
+        "archive": "bg",
+        "fileId": 354,
+        "id": 85,
+        "nameInArchive": "IBG016D.PNG"
+    },
+    "IBG026A.PNG": {
+        "archive": "bg",
+        "fileId": 366,
+        "id": 86,
+        "nameInArchive": "IBG026A.PNG"
+    },
+    "IBG033A.PNG": {
+        "archive": "bg",
+        "fileId": 373,
+        "id": 87,
+        "nameInArchive": "IBG033A.PNG"
+    },
+    "IBG046A.PNG": {
+        "archive": "bg",
+        "fileId": 391,
+        "id": 88,
+        "nameInArchive": "IBG046A.PNG"
+    },
+    "IBG048B.PNG": {
+        "archive": "bg",
+        "fileId": 394,
+        "id": 89,
+        "nameInArchive": "IBG048B.PNG"
+    }
+}

@@ -1,0 +1,70 @@
+# ---------------------------------------------------------------------------
+# Third-party bundles and game data.
+#
+# None of this is ours to redistribute.  Grab the Committee of Zero release
+# yourself (see README) and point the build at your own game install.
+# ---------------------------------------------------------------------------
+/SGLBPPatch-v1.0.0-Setup/
+/SteinsGate_LBP_CHS_v2.1_patch/
+/coz-src/
+/magestools-src/
+
+# Game installation, copied in for the build.
+*.mpk
+*.cpk
+/Game.exe
+/EBOOT.ELF
+/script.mpk
+/system.mpk
+/system.psv.cn.cpk
+/manual.mpk
+
+# Source art awaiting translation, and font archives.
+/待汉化图片/
+/待汉化系统图片/
+/*.rar
+/*.zip
+/*.PNG
+/*.png
+/*.otf
+
+# ---------------------------------------------------------------------------
+# Build products.  These are what the release archive is made of, and they are
+# all reproducible from the tracked inputs with tools/update_all.py.
+# ---------------------------------------------------------------------------
+/work/DIST_CN/
+/work/c0data_cn/
+/work/c0data_cn.mpk
+/work/cnscript.mpk
+/work/manual_cn.mpk
+/work/img_cn/
+/work/orig_system/
+/work/orig_script/
+/work/enscript/
+/work/fontgen/
+/work/subs_out/
+/work/audio_out/
+/work/rpa_ios/
+/work/rpa_demo/
+/work/berd/
+/work/build/
+/work/dis/
+/work/shots/
+/work/rnd/
+/work/layout.log
+/work/log_histogram_evidence.txt
+/work/rpa_src.txt
+/work/patchdef.hooktext-ON.bak
+/work/rnd_patchdef.json
+
+# Ad-hoc probes written while reverse engineering.  Kept out of the tree; the
+# findings they produced are in tools/README.md and in the code comments.
+/work/_*
+/work/cleandef.py
+/work/fixdef.py
+/work/fixdef2.py
+/work/enabledbg.py
+/tools/_*
+
+__pycache__/
+*.pyc

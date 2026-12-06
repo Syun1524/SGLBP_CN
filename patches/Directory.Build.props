@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Local build shim: the upstream LanguageBarrier.vcxproj expects its third-party
+  static libs to already be listed in AdditionalDependencies, but the checked-in
+  project never imports lb-local.props and does not import any vcpkg targets.
+  Defining them here (Directory.Build.props is imported before the project body)
+  lets the project's own %(AdditionalDependencies) reference pick them up.
+-->
+<Project>
+  <ItemDefinitionGroup>
+    <Link>
+      <AdditionalDependencies>minhook.x32.lib;freetype.lib;DirectXTex.lib;imgui.lib;libpng16.lib;zs.lib;bz2.lib;brotlidec.lib;brotlicommon.lib;d3d11.lib;dxgi.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+</Project>
