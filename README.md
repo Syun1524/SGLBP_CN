@@ -94,7 +94,36 @@ MSBuild.exe LanguageBarrier.sln /p:Configuration=dinput8-Release /p:Platform=x86
 
 产物 `dinput8-Release\dinput8.dll` 复制到游戏根目录。
 
+获取新 TIPS 的通知使用独立的单行绘制函数。中文补丁通过
+`gamedef.json` 的 `tipsBannerWidthLookup` 特征，将其字形裁剪宽度与推进距离
+统一到 `widths.bin`，与标题长度测量保持一致，避免汉字额外间距及末尾括号重叠。
+更新此修复时，须同时部署新 `dinput8.dll` 和 `languagebarrier\gamedef.json`。
+若使用上游配置，在 `signatures.game` 中加入：
+
+```json
+"tipsBannerWidthLookup": {
+  "pattern": "81 FA 5F 01 00 00 73 26 85 FF 74 11 0F B6 BA ?? ?? ?? ?? 8B C7 0F AF C3 C1 E8 05 EB 31",
+  "offset": 0,
+  "occurrence": 0,
+  "return": 78
+}
+```
+
 第三方头文件不入仓，用 `vcpkg.json` 里的依赖清单自行安装（`vcpkg install`）。如果不想往源码树里塞 `Directory.Build.props`，也可以用 `patches\lb-local.props` 配合 `/p:CustomBeforeMicrosoftCommonProps=<repo>\lb-local.props` 注入同样的一行。
+
+对话末尾的等待圆圈原本使用固定的“基线减 24”定位，在 32 像素中文正文旁
+会偏低 8 像素。SGLBP 的 `dialogueEndMarkerY` hook 改为与末尾正文字形
+垂直居中，保留固定位置模式及没有对应字形的页面；不同字号也按实际字形高度计算。
+更新时须同时部署 DLL 与 `gamedef.json`。在 `signatures.game` 中加入：
+
+```json
+"dialogueEndMarkerY": {
+  "pattern": "8B 83 ?? ?? ?? ?? 83 E8 18 EB 10 0F B7 80 ?? ?? ?? ?? 89 45 FC 8B 83",
+  "offset": 0,
+  "occurrence": 0,
+  "return": 9
+}
+```
 
 ## 致谢
 

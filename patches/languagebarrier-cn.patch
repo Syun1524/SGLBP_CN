@@ -86,7 +86,7 @@ index cc40401..2428ba8 100644
  }  // namespace lb
 \ No newline at end of file
 diff --git a/LanguageBarrier/GameText.cpp b/LanguageBarrier/GameText.cpp
-index b94d32c..9885fbf 100644
+index b94d32c..935f2dc 100644
 --- a/LanguageBarrier/GameText.cpp
 +++ b/LanguageBarrier/GameText.cpp
 @@ -1,4 +1,4 @@
@@ -95,7 +95,17 @@ index b94d32c..9885fbf 100644
  #include <fstream>
  #include <list>
  #include <sstream>
-@@ -385,6 +385,22 @@ static uintptr_t gameExePhoneMouseFixHookJmp1 = NULL;
+@@ -379,12 +379,32 @@ static uintptr_t gameExeDialogueLayoutWidthLookup3 = NULL;
+ static uintptr_t gameExeDialogueLayoutWidthLookup3Return = NULL;
+ static uintptr_t gameExeTipsListWidthLookup = NULL;
+ static uintptr_t gameExeTipsListWidthLookupReturn = NULL;
++static uintptr_t gameExeTipsBannerWidthLookup = NULL;
++static uintptr_t gameExeTipsBannerWidthLookupReturn = NULL;
++static uintptr_t gameExeDialogueEndMarkerY = NULL;
++static uintptr_t gameExeDialogueEndMarkerYReturn = NULL;
+ 
+ static uintptr_t gameExePhoneMouseFix = NULL;
+ static uintptr_t gameExePhoneMouseFixHookJmp1 = NULL;
  static uintptr_t gameExePhoneMouseFixHookJmp2 = NULL;
  static uintptr_t gameExePhoneMouseFixHookJmp3 = NULL;
  
@@ -118,7 +128,54 @@ index b94d32c..9885fbf 100644
  typedef struct {
    int dx, dy;
    int fontSize;
-@@ -524,6 +540,89 @@ __declspec(naked) void gameExePhoneMouseFix2Hook() {
+@@ -484,6 +504,46 @@ __declspec(naked) void tipsListWidthLookupHook() {
+   }
+ }
+ 
++__declspec(naked) void tipsBannerWidthLookupHook() {
++  __asm {
++        movzx edi, widths[edx]
++        mov eax, edi
++        imul eax, ebx
++        shr eax, 5
++        jmp gameExeTipsBannerWidthLookupReturn
++  }
++}
++
++static int __cdecl dialogueEndMarkerY(const DialoguePage_t* page) {
++  // The marker is a 32-pixel sprite; the engine's fixed baseline - 24
++  // places its centre below a 32-pixel dialogue glyph's centre.
++  for (int i = page->pageLength - 1; i >= 0; --i) {
++    const int height = page->glyphDisplayHeight[i];
++    if (height > 0 &&
++        page->charDisplayX[i] + page->glyphDisplayWidth[i] == page->field_20 &&
++        page->charDisplayY[i] + height == page->field_24) {
++      return page->charDisplayY[i] + height / 2 - 16;
++    }
++  }
++  // Empty pages and markers without a matching text glyph keep engine layout.
++  return page->field_24 - 24;
++}
++
++__declspec(naked) void dialogueEndMarkerYHook() {
++  __asm {
++        push ecx
++        push edx
++        mov eax, gameExeDialoguePages_DialoguePage_t
++        add eax, ebx
++        push eax
++        call dialogueEndMarkerY
++        add esp, 4
++        pop edx
++        pop ecx
++        jmp gameExeDialogueEndMarkerYReturn
++  }
++}
++
+ __declspec(naked) void gameExePhoneMouseFixHook() {
+   _asm {
+              push    ebx
+@@ -524,6 +584,89 @@ __declspec(naked) void gameExePhoneMouseFix2Hook() {
    }
  }
  
@@ -208,7 +265,7 @@ index b94d32c..9885fbf 100644
  __declspec(naked) void ccBacklogNamePosAdjustHook() {
    __asm {
      // copied code
-@@ -586,6 +685,8 @@ void __cdecl rnDDrawDialogue2Hook(int fontNumber, int pageNumber,
+@@ -586,6 +729,8 @@ void __cdecl rnDDrawDialogue2Hook(int fontNumber, int pageNumber,
  int __cdecl dialogueLayoutRelatedHook(int unk0, int* unk1, int* unk2, int unk3,
                                        int unk4, int unk5, int unk6, int yOffset,
                                        int lineHeight);
@@ -217,7 +274,7 @@ index b94d32c..9885fbf 100644
  int __cdecl drawPhoneTextHook(int textureId, int xOffset, int yOffset,
                                int lineLength, char* sc3string,
                                int lineSkipCount, int lineDisplayCount,
-@@ -861,57 +962,59 @@ void gameTextInit() {
+@@ -861,57 +1006,59 @@ void gameTextInit() {
      // TODO (?): Split font support for non-sg0 drawGlyph
      gameExeDrawGlyph = (DrawGlyphProc)sigScan("game", "drawGlyph");
  
@@ -242,7 +299,11 @@ index b94d32c..9885fbf 100644
 -                           (LPVOID)sg0DrawGlyph3HookInt,
 -                           (LPVOID*)&gameExeSg0DrawGlyph3_Int_Real);
 -    }
--
++    if (HOOK_TEXT_GRAPHICS) {
++      scanCreateEnableHook("game", "drawGlyph", (uintptr_t*)&gameExeDrawGlyph,
++                           (LPVOID)sg0DrawGlyphHook,
++                           (LPVOID*)&gameExeDrawGlyphReal);
+ 
 -    scanCreateEnableHook(
 -        "game", "sg0DrawGlyph3", (uintptr_t*)&gameExeSg0DrawGlyph3,
 -        (LPVOID)sg0DrawGlyph3Hook, (LPVOID*)&gameExeSg0DrawGlyph3Real);
@@ -251,11 +312,7 @@ index b94d32c..9885fbf 100644
 -    scanCreateEnableHook("game", "sgpDrawMailText",
 -                         (uintptr_t*)&gameExeSgpDrawMailTextHook,
 -                         (LPVOID)sgpDrawMailTextHook, nullptr);
-+    if (HOOK_TEXT_GRAPHICS) {
-+      scanCreateEnableHook("game", "drawGlyph", (uintptr_t*)&gameExeDrawGlyph,
-+                           (LPVOID)sg0DrawGlyphHook,
-+                           (LPVOID*)&gameExeDrawGlyphReal);
- 
+-
 -    uintptr_t gameExeSgpDrawMailTextContentHook;
 -    scanCreateEnableHook("game", "sgpDrawMailTextContent",
 -                         (uintptr_t*)&gameExeSgpDrawMailTextContentHook,
@@ -320,7 +377,7 @@ index b94d32c..9885fbf 100644
    }
    gameExeDrawRectangle = (DrawRectangleProc)sigScan("game", "drawRectangle");
  
-@@ -1076,13 +1179,13 @@ void gameTextInit() {
+@@ -1076,13 +1223,13 @@ void gameTextInit() {
            (LPVOID)drawDialogue2Hook, (LPVOID*)&gameExeDrawDialogue2Real);
      }
    }
@@ -336,7 +393,7 @@ index b94d32c..9885fbf 100644
      scanCreateEnableHook(
          "game", "drawPhoneText", (uintptr_t*)&gameExeDrawPhoneText,
          (LPVOID)drawPhoneTextHook, (LPVOID*)&gameExeDrawPhoneTextReal);
-@@ -1187,38 +1290,42 @@ void gameTextInit() {
+@@ -1187,38 +1334,42 @@ void gameTextInit() {
    // The following both have the same pattern and 'occurrence: 0' in the
    // signatures.json.
    // That's because after you hook one, the first match goes away.
@@ -399,7 +456,7 @@ index b94d32c..9885fbf 100644
      scanCreateEnableHook(
          "game", "setTipContent", (uintptr_t*)&gameExeSetTipContent,
          (LPVOID)setTipContentHook, (LPVOID*)&gameExeSetTipContentReal);
-@@ -1267,36 +1374,39 @@ void gameTextInit() {
+@@ -1267,36 +1418,65 @@ void gameTextInit() {
        signatures["dialogueLayoutWidthLookup3"].value<int>("return", 0);
    if (configretoffset) lookup3retoffset = configretoffset;
  
@@ -466,10 +523,36 @@ index b94d32c..9885fbf 100644
 +          (uintptr_t)((uint8_t*)gameExeTipsListWidthLookup +
 +                      tipsListWidthRetoffset);
 +    }
++    if (currentGame == SGLBP &&
++        signatures.count("tipsBannerWidthLookup") == 1) {
++      if (scanCreateEnableHook("game", "tipsBannerWidthLookup",
++                               &gameExeTipsBannerWidthLookup,
++                               tipsBannerWidthLookupHook, NULL)) {
++        gameExeTipsBannerWidthLookupReturn =
++            gameExeTipsBannerWidthLookup +
++            signatures["tipsBannerWidthLookup"]["return"].get<int>();
++      } else {
++        LanguageBarrierLog("Failed to install TIPS banner width hook.");
++      }
++    }
++  }
++
++  if (currentGame == SGLBP && HOOK_TEXT_LAYOUT &&
++      signatures.count("dialogueEndMarkerY") == 1) {
++    if (gameExeDialoguePages_DialoguePage_t != NULL &&
++        scanCreateEnableHook("game", "dialogueEndMarkerY",
++                             &gameExeDialogueEndMarkerY,
++                             dialogueEndMarkerYHook, NULL)) {
++      gameExeDialogueEndMarkerYReturn =
++          gameExeDialogueEndMarkerY +
++          signatures["dialogueEndMarkerY"]["return"].get<int>();
++    } else {
++      LanguageBarrierLog("Failed to install dialogue end marker alignment hook.");
++    }
    }
  
    if (signatures.count("phoneMouseFix1") == 1) {
-@@ -1320,13 +1430,26 @@ void gameTextInit() {
+@@ -1320,13 +1500,26 @@ void gameTextInit() {
          (uintptr_t)((uint8_t*)gameExePhoneMouseFix + jmp1);
    }
  
@@ -497,7 +580,7 @@ index b94d32c..9885fbf 100644
      unsigned char* ptr =
          (unsigned char*)sigScan("game", "calcSpeakerNameLength");
      if (ptr) {
-@@ -1344,7 +1467,7 @@ void gameTextInit() {
+@@ -1344,7 +1537,7 @@ void gameTextInit() {
    if (currentGame == RNE || currentGame == RND) {
      TextRendering::Get().Init(gameExeGlyphWidthsFont1, gameExeGlyphWidthsFont2,
                                (FontDataLanguage)*gameExeLanguage);
@@ -506,7 +589,7 @@ index b94d32c..9885fbf 100644
      TextRendering::Get().LoadCharset();
      FILE* widthsfile = fopen("languagebarrier\\widths.bin", "rb");
      fread(widths, 1, TOTAL_NUM_FONT_CELLS, widthsfile);
-@@ -1386,6 +1509,13 @@ void fixLeadingZeroes() {
+@@ -1386,6 +1579,13 @@ void fixLeadingZeroes() {
    }
  }
  
@@ -520,7 +603,7 @@ index b94d32c..9885fbf 100644
  int __cdecl dialogueLayoutRelatedHook(int unk0, int* unk1, int* unk2, int unk3,
                                        int unk4, int unk5, int unk6, int yOffset,
                                        int lineHeight) {
-@@ -1397,10 +1527,67 @@ int __cdecl dialogueLayoutRelatedHook(int unk0, int* unk1, int* unk2, int unk3,
+@@ -1397,10 +1597,67 @@ int __cdecl dialogueLayoutRelatedHook(int unk0, int* unk1, int* unk2, int unk3,
      }
    }
  
@@ -592,7 +675,7 @@ index b94d32c..9885fbf 100644
  }
  
  #define DEF_DRAW_DIALOGUE_HOOK(funcName, pageType)                             \
-@@ -1614,6 +1801,53 @@ void __cdecl sgmdeDrawDialogue2Hook(int fontNumber, int pageNumber,
+@@ -1614,6 +1871,53 @@ void __cdecl sgmdeDrawDialogue2Hook(int fontNumber, int pageNumber,
                                      uint32_t opacity) {
    sgmdeDrawDialogueHook(fontNumber, pageNumber, opacity, 0, 0);
  }
@@ -646,7 +729,7 @@ index b94d32c..9885fbf 100644
  void semiTokeniseSc3String(char* sc3string, std::list<StringWord_t>& words,
                             int baseGlyphSize, int lineLength) {
    if (HAS_SGHD_PHONE) {
-@@ -1623,6 +1857,13 @@ void semiTokeniseSc3String(char* sc3string, std::list<StringWord_t>& words,
+@@ -1623,6 +1927,13 @@ void semiTokeniseSc3String(char* sc3string, std::list<StringWord_t>& words,
    ScriptThreadState sc3;
    int sc3evalResult;
    StringWord_t word = {sc3string, NULL, 0, false, false};
@@ -660,7 +743,7 @@ index b94d32c..9885fbf 100644
    const auto& fontData = TextRendering::Get().enabled
                               ? TextRendering::Get().getFont(baseGlyphSize, true)
                               : nullptr;
-@@ -1640,18 +1881,28 @@ void semiTokeniseSc3String(char* sc3string, std::list<StringWord_t>& words,
+@@ -1640,18 +1951,28 @@ void semiTokeniseSc3String(char* sc3string, std::list<StringWord_t>& words,
          word.endsWithLinebreak = true;
          words.push_back(word);
          word = {++sc3string, NULL, 0, false, false};
@@ -689,7 +772,7 @@ index b94d32c..9885fbf 100644
          int glyphId = (uint8_t)sc3string[1] + ((c & 0x7f) << 8);
          uint16_t glyphWidth = 0;
          if (!TextRendering::Get().enabled) {
-@@ -1666,13 +1917,31 @@ void semiTokeniseSc3String(char* sc3string, std::list<StringWord_t>& words,
+@@ -1666,13 +1987,31 @@ void semiTokeniseSc3String(char* sc3string, std::list<StringWord_t>& words,
            word.end = sc3string - 1;
            words.push_back(word);
            word = {sc3string, NULL, glyphWidth, true, false};
@@ -725,7 +808,7 @@ index b94d32c..9885fbf 100644
          }
          sc3string += 2;
          break;
-@@ -2672,6 +2941,11 @@ void processSc3TokenList(int xOffset, int yOffset, int lineLength,
+@@ -2672,6 +3011,11 @@ void processSc3TokenList(int xOffset, int yOffset, int lineLength,
      };
  
      char c;
@@ -737,7 +820,7 @@ index b94d32c..9885fbf 100644
      char* sc3string = (curLineLength == 0 && it->startsWithSpace == true)
                            ? it->start + 2
                            : it->start;
-@@ -2693,11 +2967,16 @@ void processSc3TokenList(int xOffset, int yOffset, int lineLength,
+@@ -2693,11 +3037,16 @@ void processSc3TokenList(int xOffset, int yOffset, int lineLength,
            else
              currentColor = gameExeColors[2 * sc3evalResult + 1];
            break;
@@ -754,7 +837,7 @@ index b94d32c..9885fbf 100644
            curLinkNumber = NOT_A_LINK;
            sc3string++;
            break;
-@@ -2705,6 +2984,10 @@ void processSc3TokenList(int xOffset, int yOffset, int lineLength,
+@@ -2705,6 +3054,10 @@ void processSc3TokenList(int xOffset, int yOffset, int lineLength,
            sc3string++;
            break;
          default:
@@ -765,7 +848,7 @@ index b94d32c..9885fbf 100644
            int glyphId = (uint8_t)sc3string[1] + ((c & 0x7f) << 8);
            if (TextRendering::Get().enabled) {
              if (result->lines < lineCount - 1 ||
-@@ -2955,6 +3238,9 @@ int __cdecl getSc3StringDisplayWidthHook(char* sc3string,
+@@ -2955,6 +3308,9 @@ int __cdecl getSc3StringDisplayWidthHook(char* sc3string,
    int result = 0;
    int i = 0;
    signed char c;
@@ -775,7 +858,7 @@ index b94d32c..9885fbf 100644
    FontData* fontData;
    if (UseNewTextSystem)
      fontData = TextRendering::Get().getFont(baseGlyphSize, true);
-@@ -2963,20 +3249,32 @@ int __cdecl getSc3StringDisplayWidthHook(char* sc3string,
+@@ -2963,20 +3319,32 @@ int __cdecl getSc3StringDisplayWidthHook(char* sc3string,
        sc3.pc = reinterpret_cast<uint8_t*>(sc3string) + 1;
        gameExeSc3Eval(&sc3, &sc3evalResult);
        sc3string = (char*)sc3.pc;
@@ -816,7 +899,7 @@ index b94d32c..9885fbf 100644
      }
    }
    return result;
-@@ -3019,6 +3317,12 @@ int __cdecl sghdGetLinksFromSc3StringHook(int xOffset, int yOffset,
+@@ -3019,6 +3387,12 @@ int __cdecl sghdGetLinksFromSc3StringHook(int xOffset, int yOffset,
    return j;
  }
  
@@ -829,7 +912,7 @@ index b94d32c..9885fbf 100644
  // This is also used for @channel threads
  int __cdecl sghdDrawInteractiveMailHook(
      int textureId, int xOffset, int yOffset, signed int lineLength,
-@@ -3049,11 +3353,17 @@ int __cdecl sghdDrawInteractiveMailHook(
+@@ -3049,11 +3423,17 @@ int __cdecl sghdDrawInteractiveMailHook(
        else
          curColor = unselectedLinkColor;
  
@@ -852,7 +935,7 @@ index b94d32c..9885fbf 100644
      }
  
      gameExeDrawGlyph(textureId, str.textureStartX[i], str.textureStartY[i],
-@@ -3130,11 +3440,276 @@ int __cdecl getRineInputRectangleHook(int* lineLength, char* text,
+@@ -3130,11 +3510,276 @@ int __cdecl getRineInputRectangleHook(int* lineLength, char* text,
    *lineLength = str.usedLineLength;
    return str.lines + 1;
  }
@@ -1129,7 +1212,7 @@ index b94d32c..9885fbf 100644
    if (!HAS_SPLIT_FONT) {
      if (glyphInTextureStartY > 4080.0) {
        glyphInTextureStartY += 4080.0;
-@@ -3357,6 +3932,12 @@ unsigned int sg0DrawGlyph3HookFloat(int textureId, int maskTextureId,
+@@ -3357,6 +4002,12 @@ unsigned int sg0DrawGlyph3HookFloat(int textureId, int maskTextureId,
                                 float textureSizeX, float textureSizeY,
                                 float startPosX, float startPosY, float EndPosX,
                                 float EndPosY, int color, int opacity) {
