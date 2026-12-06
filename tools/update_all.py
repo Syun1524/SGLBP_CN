@@ -125,8 +125,7 @@ def main():
     candidates.append((font["widths"], "widths.bin", bool(font["widths"])))
     candidates.append((glyphlib.PATCHDEF, "patchdef.json", bool(font["patchdef"])))
 
-    # The HELP pages are independent of the script. Their renderer caches each
-    # page against its source art, so this only costs a repack on most runs.
+    # Pack the hand-edited HELP pages as-is; never regenerate them here.
     candidates.extend(build_manual.build())
 
     # FMV subtitles: the movies are hooked by the DLL rather than the script, so

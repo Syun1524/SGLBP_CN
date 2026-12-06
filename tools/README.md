@@ -376,13 +376,14 @@ instead — the same mechanism CoZ uses for `script.mpk`:
                                      ->  languagebarrier\manual_cn.mpk
 ```
 
-`tools\manual_images.py` does the rendering, `tools\build_manual.py` wraps it
-into a pack + deploy step, and `update_all.py` calls it every run. Rendering is
-cached: a page is only redrawn when `work\manual\PAGE<N>.PNG` is missing or
-older than its source art or `manual_images.py`, so a normal run just repacks
-the existing images (under 1 s instead of about 4 s) and a hand-tweaked page is
-never silently overwritten. `build_manual.py --force` re-renders regardless, and
-`--dry-run` reports which pages would be redrawn without writing anything. Note
+`work\manual\PAGE1.png` and `PAGE2.PNG` are the hand-edited source of truth.
+`tools\build_manual.py` only packs those existing files and deploys the archive;
+`update_all.py` calls that pack step, never the renderer. Neither original-art
+nor renderer timestamps can overwrite these pages. A missing page is an error,
+not a request to generate a replacement. `--dry-run` checks the inputs and
+reports the pack plan without writing; `--force` is no longer supported. The
+experimental `manual_images.py` renderer is not part of normal builds and must
+not be run against `work\manual`. Note
 that `mpk` entries must carry the same names and ids as the original archive
 (`PAGE1.PNG` = 0, `PAGE2.PNG` = 1) or the engine will not find its pages.
 

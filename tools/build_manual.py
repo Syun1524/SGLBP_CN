@@ -1,4 +1,4 @@
-"""Render the localised HELP pages and pack them into manual_cn.mpk.
+"""Pack the hand-edited HELP pages into manual_cn.mpk without rendering.
 
 The two HELP screens live in USRDIR/manual.mpk, which LanguageBarrier can swap
 whole through `physicalFileRedirection`, exactly like script.mpk.  So the only
@@ -7,11 +7,10 @@ artifact here is a rebuilt manual.mpk under a new name:
     PAGE1.PNG + PAGE2.PNG  ->  work/manual_cn.mpk
 
   --no-deploy  build into work/ but leave DIST_CN and the game untouched
-  --dry-run    report which pages would be re-rendered, write nothing
-  --force      re-render the pages even if the outputs look current
+  --dry-run    check the input pages and report the pack plan, write nothing
 
-Pages are only re-rendered when a source image or manual_images.py is newer than
-work/manual/PAGE<N>.PNG, so the packed archive normally reuses the existing art.
+work/manual is the source of truth. Missing pages are errors, not permission
+to generate replacements. Source-art and renderer timestamps are irrelevant.
 """
 import argparse
 import os
@@ -29,22 +28,21 @@ OUT_MPK = os.path.join(textlib.ROOT, "work", "manual_cn.mpk")
 IDS = {1: 0, 2: 1}
 
 
-def build(dry_run=False, force=False):
+def build(dry_run=False):
     """Pack whatever is in work/manual and register the redirect.
 
-    Rendering only happens when a source page or the renderer itself is newer
-    than the output, so hand-tweaked pages survive an `update_all.py` run.
     Returns candidates in update_all's `(src, basename, fresh)` convention.
     """
+    pages = {page: os.path.join(manual_images.OUT_DIR, manual_images.NAMES[page])
+             for page in (1, 2)}
+    for path in pages.values():
+        if not os.path.isfile(path):
+            raise FileNotFoundError("Missing hand-edited HELP page: %s" % path)
     if dry_run:
-        for page in (1, 2):
-            state = "render" if force or manual_images.stale(page) else "reuse"
-            print("page %d: %s %s" % (
-                page, state,
-                os.path.join(manual_images.OUT_DIR, manual_images.NAMES[page])))
+        for page, path in sorted(pages.items()):
+            print("page %d: pack existing %s" % (page, path))
         print("dry run, nothing written")
         return []
-    pages = manual_images.build_all(force=force)
     toc = [(IDS[page], pages[page], manual_images.NAMES[page])
            for page in sorted(pages)]
     mpk.pack(toc, OUT_MPK)
@@ -72,15 +70,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-deploy", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--force", action="store_true",
-                    help="re-render the pages even if the outputs look current")
     args = ap.parse_args()
 
     if args.dry_run:
-        build(dry_run=True, force=args.force)
+        build(dry_run=True)
         return
 
-    deploy = [(src, name) for src, name, _ in build(force=args.force)
+    deploy = [(src, name) for src, name, _ in build()
               if out_of_sync(src, name)]
     if not deploy:
         print("manual_cn.mpk is up to date, nothing to deploy")
