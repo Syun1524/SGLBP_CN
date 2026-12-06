@@ -60,6 +60,18 @@ def out_path(name):
     return os.path.join(glyphlib.C0DATA_DIR, name)
 
 
+def missing_sources(name):
+    """The localised PNG and the DDS used as a header template, if absent.
+
+    Neither is distributed with the repository, so an encoder step can only run
+    where the source art has been restored.  Callers use this to leave the
+    already-built output alone instead of failing on a missing file.
+    """
+    png, template = SCREENS[name]
+    return [os.path.join(SRC_DIR, p) for p in (png, template)
+            if not os.path.isfile(os.path.join(SRC_DIR, p))]
+
+
 def load_encoded():
     """Hashes of the files this script last wrote, keyed by output name."""
     if not os.path.isfile(ENCODED_STATE):
@@ -98,8 +110,7 @@ def stale(name, force=False):
     if load_encoded().get(name.upper()) != digest(out):
         return True
     png, template = SCREENS[name]
-    sources = [os.path.join(SRC_DIR, png), os.path.join(SRC_DIR, template)]
-    if not all(os.path.isfile(p) for p in sources):
+    if missing_sources(name):
         # The source art is not distributed with the repository, so a checkout
         # without it keeps the encoded screen it already has.
         return False
@@ -116,6 +127,11 @@ def build(force=False, dry_run=False):
     state = load_encoded()
     for name in sorted(SCREENS):
         png, template = SCREENS[name]
+        missing = missing_sources(name)
+        if missing and (force or not os.path.isfile(out_path(name))):
+            print("dds    %-12s skip, no source art (%s)"
+                  % (name, os.path.relpath(missing[0], textlib.ROOT)))
+            continue
         if not stale(name, force):
             print("dds    %-12s reuse" % name)
             continue

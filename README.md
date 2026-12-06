@@ -83,18 +83,18 @@ python tools\update_all.py --dry-run  # 只看计划
 git clone https://github.com/CommitteeOfZero/LanguageBarrier
 cd LanguageBarrier
 git apply ..\patches\languagebarrier-cn.patch
-copy ..\patches\lb-local.props .
 copy ..\patches\Directory.Build.props .\LanguageBarrier\Directory.Build.props
 ```
 
-`lb-local.props` / `Directory.Build.props` 的作用是把 MinHook、FreeType、DirectXTex 等依赖加进链接行，上游项目不会自动 import 它们。
+`LanguageBarrier\Directory.Build.props` 是 MSBuild 自动 import 的，作用是往链接行里补上 MinHook、FreeType、DirectXTex、imgui 等静态库 —— 上游的 `.vcxproj` 只会引用 `%(AdditionalDependencies)`，自己不会把这些库加进去。
 
 ```powershell
-MSBuild.exe LanguageBarrier.sln /p:Configuration=dinput8-Release /p:Platform=x86 /p:PlatformToolset=v145 `
-  /p:CustomBeforeMicrosoftCommonProps=<repo>\lb-local.props /v:minimal
+MSBuild.exe LanguageBarrier.sln /p:Configuration=dinput8-Release /p:Platform=x86 /p:PlatformToolset=v145 /v:minimal
 ```
 
-产物 `dinput8-Release\dinput8.dll` 复制到游戏根目录。第三方头文件不入仓，用 `vcpkg.json` 里的依赖清单自行安装（`vcpkg install`）。
+产物 `dinput8-Release\dinput8.dll` 复制到游戏根目录。
+
+第三方头文件不入仓，用 `vcpkg.json` 里的依赖清单自行安装（`vcpkg install`）。如果不想往源码树里塞 `Directory.Build.props`，也可以用 `patches\lb-local.props` 配合 `/p:CustomBeforeMicrosoftCommonProps=<repo>\lb-local.props` 注入同样的一行。
 
 ## 致谢
 
